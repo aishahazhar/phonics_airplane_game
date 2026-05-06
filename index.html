@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Phonics Airplane Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(#87CEEB, #E0F7FF);
+    }
+
+    #gameCanvas {
+      display: block;
+    }
+
+    #ui {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: #333;
+      font-size: 20px;
+    }
+
+    .heart {
+      color: red;
+      font-size: 24px;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  Score: <span id="score">0</span> |
+  Lives: <span id="lives">❤️❤️❤️❤️❤️</span>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let score = 0;
+let lives = 5;
+
+// airplane
+let plane = {
+  x: 100,
+  y: canvas.height / 2,
+  size: 40
+};
+
+// word bank
+const wordSets = [
+  { correct: "ship", options: ["ship", "sip", "shap"] },
+  { correct: "thin", options: ["tin", "thin", "thun"] },
+  { correct: "ring", options: ["rin", "ring", "reng"] },
+  { correct: "shop", options: ["sop", "shop", "shup"] },
+  { correct: "bath", options: ["bat", "bath", "bah"] },
+];
+
+let clouds = [];
+let speed = 2;
+
+// generate clouds
+function spawnCloud() {
+  let set = wordSets[Math.floor(Math.random() * wordSets.length)];
+  
+  set.options.forEach((word, i) => {
+    clouds.push({
+      x: canvas.width + i * 150,
+      y: Math.random() * (canvas.height - 100),
+      word: word,
+      correct: word === set.correct
+    });
+  });
+}
+
+// draw airplane
+function drawPlane() {
+  ctx.fillStyle = "red";
+  ctx.beginPath();
+  ctx.moveTo(plane.x, plane.y);
+  ctx.lineTo(plane.x - 40, plane.y + 20);
+  ctx.lineTo(plane.x - 40, plane.y - 20);
+  ctx.fill();
+}
+
+// draw clouds
+function drawCloud(cloud) {
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(cloud.x, cloud.y, 40, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "black";
+  ctx.font = "16px Arial";
+  ctx.fillText(cloud.word, cloud.x - 25, cloud.y + 5);
+}
+
+// collision detection
+function checkCollision(cloud) {
+  let dx = plane.x - cloud.x;
+  let dy = plane.y - cloud.y;
+  let distance = Math.sqrt(dx * dx + dy * dy);
+  
+  if (distance < 50) {
+    if (cloud.correct) {
+      score++;
+    } else {
+      lives--;
+    }
+    updateUI();
+    clouds = clouds.filter(c => c !== cloud);
+  }
+}
+
+// update UI
+function updateUI() {
+  document.getElementById("score").innerText = score;
+  document.getElementById("lives").innerText = "❤️".repeat(lives);
+
+  if (lives <= 0) {
+    alert("Game Over! Score: " + score);
+    document.location.reload();
+  }
+}
+
+// game loop
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawPlane();
+
+  clouds.forEach(cloud => {
+    cloud.x -= speed;
+    drawCloud(cloud);
+    checkCollision(cloud);
+  });
+
+  clouds = clouds.filter(cloud => cloud.x > -50);
+
+  requestAnimationFrame(update);
+}
+
+// controls
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowUp") plane.y -= 30;
+  if (e.key === "ArrowDown") plane.y += 30;
+});
+
+// spawn clouds every 2 seconds
+setInterval(spawnCloud, 2000);
+
+// start game
+update();
+</script>
+
+</body>
+</html>
